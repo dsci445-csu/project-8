@@ -1,0 +1,27 @@
+---
+title: "Satellite Wildfire Project"
+author: "Callahan Riddick, "
+date: "`r Sys.Date()`"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE)
+library(tidyverse)
+```
+
+# Introduction
+
+Motivation and research question go here.
+
+# Data
+
+Describe the NASA FIRMS VIIRS data, region, and time window.
+
+# Methods
+
+# Results
+
+# Discussion
+
+# References
