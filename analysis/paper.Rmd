@@ -1,13 +1,17 @@
 ---
-title: "Satellite Wildfire Project"
-author: "Callahan Riddick, "
+title: "Can Satellite Observations Distinguish High-Intensity Wildfires?"
+author: "Callahan Riddick"
 date: "`r Sys.Date()`"
 output: pdf_document
 ---
 
 ```{r setup, include=FALSE}
-knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE)
-library(tidyverse)
+knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE)
+knitr::opts_knit$set(root.dir = normalizePath(".."))
+library(readr)
+library(dplyr)
+library(ggplot2)
+library(maps)
 ```
 
 # Introduction
@@ -16,7 +20,69 @@ Motivation and research question go here.
 
 # Data
 
-Describe the NASA FIRMS VIIRS data, region, and time window.
+Describe the NASA FIRMS VIIRS 375 m data, California, 2019-2024, and the cleaning filters.
+
+```{r load}
+clean   <- read_csv("data/processed/firms_ca_clean.csv", show_col_types = FALSE)
+frp_cut <- 34
+ca_map  <- map_data("state", "california")
+```
+
+## Exploratory analysis
+
+```{r frp-hist, fig.height=3.5}
+ggplot(clean, aes(frp)) +
+  geom_histogram(bins = 80, fill = "grey40") +
+  geom_vline(xintercept = frp_cut, color = "firebrick", linetype = "dashed") +
+  scale_x_log10() +
+  labs(x = "FRP (MW, log scale)", y = "Detections",
+       title = "Fire radiative power is heavily right-skewed")
+```
+
+```{r month-share, fig.height=3.5}
+clean |>
+  group_by(month) |>
+  summarise(share_high = mean(high_frp)) |>
+  ggplot(aes(month, share_high)) +
+  geom_col(fill = "firebrick") +
+  scale_x_continuous(breaks = 1:12) +
+  labs(x = "Month", y = "Share high-intensity",
+       title = "High-intensity share by month")
+```
+
+```{r daynight, fig.height=3, fig.width=4}
+clean |>
+  group_by(daynight) |>
+  summarise(share_high = mean(high_frp)) |>
+  ggplot(aes(daynight, share_high)) +
+  geom_col(fill = "steelblue") +
+  labs(x = "Day (D) / Night (N)", y = "Share high-intensity")
+```
+
+```{r year}
+clean |>
+  group_by(year) |>
+  summarise(detections = n(), share_high = round(mean(high_frp), 3)) |>
+  knitr::kable()
+```
+
+```{r map-density, fig.height=6}
+ggplot() +
+  geom_polygon(data = ca_map, aes(long, lat, group = group), fill = NA, color = "black") +
+  geom_bin2d(data = clean, aes(longitude, latitude), bins = 120) +
+  scale_fill_viridis_c(trans = "log10", name = "Detections") +
+  coord_quickmap() +
+  labs(title = "Detection density, California 2019-2024")
+```
+
+```{r map-high, fig.height=6}
+ggplot() +
+  geom_polygon(data = ca_map, aes(long, lat, group = group), fill = NA, color = "black") +
+  geom_point(data = filter(clean, high_frp), aes(longitude, latitude),
+             size = 0.2, alpha = 0.3, color = "firebrick") +
+  coord_quickmap() +
+  labs(title = "High-intensity detections (FRP >= 34 MW)")
+```
 
 # Methods
 
