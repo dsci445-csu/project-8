@@ -1,2 +1,3 @@
-*
-!.gitignore
+raw/
+processed/*
+!processed/firms_ca_clean.csv.gz
