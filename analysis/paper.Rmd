@@ -23,7 +23,7 @@ Motivation and research question go here.
 Describe the NASA FIRMS VIIRS 375 m data, California, 2019-2024, and the cleaning filters.
 
 ```{r load}
-clean   <- read_csv("data/processed/firms_ca_clean.csv", show_col_types = FALSE)
+clean   <- read_csv("data/processed/firms_ca_clean.csv.gz", show_col_types = FALSE)
 frp_cut <- 34
 ca_map  <- map_data("state", "california")
 ```
