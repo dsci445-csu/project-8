@@ -1,6 +1,6 @@
 ---
 title: "Can Satellite Observations Distinguish High-Intensity Wildfires?"
-author: "Callahan Riddick"
+author: "Callahan Riddick, Caden Smith, River Vincent, Abdullah Alsha"
 date: "`r Sys.Date()`"
 output: pdf_document
 ---
@@ -12,6 +12,8 @@ library(readr)
 library(dplyr)
 library(ggplot2)
 library(maps)
+library(RANN)
+library(pROC)
 ```
 
 # Introduction
@@ -85,6 +87,153 @@ ggplot() +
 ```
 
 # Methods
+
+```{r features}
+library(sf)
+
+feat_file <- "data/processed/firms_features.csv.gz"
+
+if (!file.exists(feat_file)) {
+  d <- clean
+  xy <- d |>
+    st_as_sf(coords = c("longitude", "latitude"), crs = 4326, remove = FALSE) |>
+    st_transform(3310) |>
+    st_coordinates()
+  d$x_km <- xy[, 1] / 1000
+  d$y_km <- xy[, 2] / 1000
+
+  cell <- 2.5
+  d$ix <- floor((d$x_km - min(d$x_km)) / cell) + 1
+  d$iy <- floor((d$y_km - min(d$y_km)) / cell) + 1
+  nx <- max(d$ix); ny <- max(d$iy)
+  half <- c(5, 10, 25) / cell
+
+  integral <- function(M) {
+    I <- matrix(0, nrow(M) + 1, ncol(M) + 1)
+    I[-1, -1] <- t(apply(apply(M, 2, cumsum), 1, cumsum))
+    I
+  }
+  window_sum <- function(I, ix, iy, k) {
+    x1 <- pmax(ix - k, 1); x2 <- pmin(ix + k, nx)
+    y1 <- pmax(iy - k, 1); y2 <- pmin(iy + k, ny)
+    I[cbind(x2 + 1, y2 + 1)] - I[cbind(x1, y2 + 1)] -
+      I[cbind(x2 + 1, y1)] + I[cbind(x1, y1)]
+  }
+
+  n_out    <- matrix(NA_real_, nrow(d), 3)
+  mfrp_out <- matrix(NA_real_, nrow(d), 3)
+  dist_km  <- rep(NA_real_, nrow(d))
+  idx_by_date <- split(seq_len(nrow(d)), as.character(d$acq_date))
+  dates <- as.Date(names(idx_by_date))
+
+  for (i in seq_along(dates)) {
+    today <- idx_by_date[[i]]
+    prev  <- idx_by_date[[as.character(dates[i] - 1)]]
+    pool  <- c(today, prev)
+
+    li <- d$ix[pool] + (d$iy[pool] - 1) * nx
+    N  <- matrix(tabulate(li, nbins = nx * ny), nx, ny)
+    rs <- rowsum(d$log_frp[pool], li)
+    S  <- numeric(nx * ny); S[as.integer(rownames(rs))] <- rs[, 1]
+    S  <- matrix(S, nx, ny)
+    IN <- integral(N); IS <- integral(S)
+
+    for (j in 1:3) {
+      n_win <- window_sum(IN, d$ix[today], d$iy[today], half[j]) - 1
+      s_win <- window_sum(IS, d$ix[today], d$iy[today], half[j]) - d$log_frp[today]
+      n_out[today, j]    <- n_win
+      mfrp_out[today, j] <- ifelse(n_win > 0, s_win / n_win, NA)
+    }
+    if (length(today) >= 2) {
+      nn <- nn2(cbind(d$x_km[today], d$y_km[today]), k = 2)
+      dist_km[today] <- nn$nn.dists[, 2]
+    }
+  }
+
+  write_csv(tibble(
+    x_km = d$x_km, y_km = d$y_km,
+    n_5 = n_out[, 1], n_10 = n_out[, 2], n_25 = n_out[, 3],
+    mfrp_5 = mfrp_out[, 1], mfrp_10 = mfrp_out[, 2], mfrp_25 = mfrp_out[, 3],
+    dist_km = dist_km), feat_file)
+}
+```
+
+```{r prep}
+feats <- read_csv("data/processed/firms_features.csv.gz", show_col_types = FALSE)
+sp <- bind_cols(clean, feats)
+
+sp <- sp |>
+  mutate(dist_km = coalesce(dist_km, 50),
+         across(starts_with("mfrp_"), ~ coalesce(.x, mean(.x, na.rm = TRUE))),
+         across(starts_with("n_"), log1p))
+
+set.seed(445)
+train_id <- sample(nrow(sp), 0.8 * nrow(sp))
+train <- sp[train_id, ]
+test  <- sp[-train_id, ]
+```
+
+```{r models, echo=TRUE}
+m_base <- glm(high_frp ~ factor(month) + night, data = train, family = binomial)
+
+m_spat <- glm(high_frp ~ factor(month) + night + n_5 + n_10 + n_25 +
+                mfrp_5 + mfrp_10 + mfrp_25 + dist_km,
+              data = train, family = binomial)
+```
+
+```{r error}
+# error = share classified wrong, using a 0.10 cutoff
+err <- function(m, d) mean((predict(m, d, type = "response") >= 0.10) != d$high_frp)
+
+knitr::kable(data.frame(
+  Model          = c("Baseline", "Spatial"),
+  Training_error = c(err(m_base, train), err(m_spat, train)),
+  Test_error     = c(err(m_base, test),  err(m_spat, test))), digits = 3)
+```
+
+```{r baseline-plot, fig.height=3.5}
+newdat <- expand.grid(month = 1:12, night = c(FALSE, TRUE))
+newdat$p <- predict(m_base, newdat, type = "response")
+
+ggplot(newdat, aes(month, p, color = night)) +
+  geom_line() +
+  labs(x = "Month", y = "Predicted P(high-intensity)",
+       title = "Baseline model")
+```
+
+```{r spatial-plot, fig.height=3.5}
+m <- mean(sp$mfrp_10)
+s <- sd(sp$mfrp_10)
+
+newdat <- data.frame(
+  mfrp_10 = m + s * seq(-2, 2, length.out = 100),
+  month = 8, night = FALSE,
+  n_5 = mean(sp$n_5), n_10 = mean(sp$n_10), n_25 = mean(sp$n_25),
+  mfrp_5 = mean(sp$mfrp_5), mfrp_25 = mean(sp$mfrp_25), dist_km = mean(sp$dist_km))
+
+pr <- predict(m_spat, newdat, type = "link", se.fit = TRUE)
+newdat$p  <- plogis(pr$fit)
+newdat$lo <- plogis(pr$fit - 1.96 * pr$se.fit)
+newdat$hi <- plogis(pr$fit + 1.96 * pr$se.fit)
+newdat$z  <- (newdat$mfrp_10 - m) / s
+
+ggplot(newdat, aes(z, p)) +
+  geom_ribbon(aes(ymin = lo, ymax = hi), alpha = 0.2) +
+  geom_line() +
+  labs(x = "Neighbor mean log FRP within 10 km (standard deviations from average)",
+       y = "Predicted P(high-intensity)",
+       title = "Spatial model")
+```
+
+
+
+```{r test-roc, fig.height=4}
+r_base <- roc(test$high_frp, predict(m_base, test, type = "response"), quiet = TRUE)
+r_spat <- roc(test$high_frp, predict(m_spat, test, type = "response"), quiet = TRUE)
+
+ggroc(list(Baseline = r_base, Spatial = r_spat)) +
+  labs(title = "Test-set ROC: baseline vs spatial model")
+```
 
 # Results
 
