@@ -1,0 +1,52 @@
+---
+title: "Can Satellites Detect High-Intensity Wildfires?"
+subtitle: "Using NASA FIRMS VIIRS Satellite Observations"
+author: "Callahan Riddick, River Vincent, Caden Smith, Abdullah Alshahrani"
+institute: "Colorado State University"
+date: "December 2026"
+
+output:
+  beamer_presentation:
+    theme: "Singapore"
+    colortheme: "beaver"
+    fonttheme: "structurebold"
+    slide_level: 2
+---
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = FALSE,
+  message = FALSE,
+  warning = FALSE
+)
+library(readr)
+library(dplyr)
+library(ggplot2)
+library(maps)
+```
+
+
+## Research Question
+
+Can satellite observations distinguish high-intensity wildfire activity?
+
+- Use NASA FIRMS VIIRS satellite observations
+- Focus on wildfire detections in California
+- Examine whether temporal and spatial information can identify high-intensity fires
+
+## Why This Matters
+
+- Wildfires can be difficult to monitor across large geographic areas
+- Satellite observations provide broad and consistent coverage
+- Identifying high-intensity fires can help characterize wildfire activity
+
+
+## NASA FIRMS VIIRS
+
+- California
+- 2019–2024
+- VIIRS 375 m spatial resolution
+- Raw detections: 590,661
+- Cleaned detections: 509,435
+
+
+
