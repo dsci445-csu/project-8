@@ -86,7 +86,12 @@ ggplot() +
   labs(title = "High-intensity detections (FRP >= 34 MW)")
 ```
 
+
+
 # Methods
+```{r}
+#RANDOM FORREST MODEL - Caden Smith 
+```
 
 ```{r features}
 library(sf)
