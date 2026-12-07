@@ -344,7 +344,145 @@ ggroc(list(Baseline = r_base, Spatial = r_spat)) +
   labs(title = "Test-set ROC: baseline vs spatial model")
 ```
 
+```{r}
+#####################################################################
+##                SPATIAL-BLOCK 5-FOLD CROSS-VALIDATION
+#######################################################################
+
+# Create 2.5 km spatial grid cells within the training data
+cell_size = 2.5
+
+train_sp = train |>
+  mutate(
+    ix = floor((x_km - min(x_km)) / cell_size),
+    iy = floor((y_km - min(y_km)) / cell_size),
+    spatial_cell = paste(ix, iy, sep = "_")
+  )
+
+# Assign entire spatial cells to one of 5 folds
+set.seed(445)
+
+cells = unique(train_sp$spatial_cell)
+
+cell_folds = data.frame(
+  spatial_cell = cells,
+  fold = sample(rep(1:5, length.out = length(cells)))
+)
+
+# Add fold assignments to training data
+train_sp = train_sp |>
+  left_join(cell_folds, by = "spatial_cell")
+###############################################################
+#             Run Spatial 5-Fold CV
+###############################################################
+# Store CV errors
+spatial_cv_errors_10 = matrix(
+  NA_real_,
+  nrow = 5,
+  ncol = length(k_values)
+)
+
+spatial_cv_errors_50 = matrix(
+  NA_real_,
+  nrow = 5,
+  ncol = length(k_values)
+)
+
+# Run spatial-block 5-fold CV
+for (i in 1:5) {
+
+  train_fold = train_sp |> filter(fold != i)
+  val_fold = train_sp |> filter(fold == i)
+
+  x_tr = as.matrix(train_fold[, knn_vars])
+  x_val = as.matrix(val_fold[, knn_vars])
+
+  y_tr = as.numeric(train_fold$high_frp)
+  y_val = as.numeric(val_fold$high_frp)
+
+  # Standardize using training-fold values
+  x_tr_scaled = scale(x_tr)
+  x_val_scaled = scale(
+    x_val,
+    center = attr(x_tr_scaled, "scaled:center"),
+    scale = attr(x_tr_scaled, "scaled:scale")
+  )
+
+  # Find nearest neighbors
+  nn = nn2(
+    data = x_tr_scaled,
+    query = x_val_scaled,
+    k = max(k_values)
+  )
+
+  # Evaluate each K
+  for (j in seq_along(k_values)) {
+
+    k = k_values[j]
+    idx = nn$nn.idx[, 1:k, drop = FALSE]
+
+    probs = rowMeans(
+      matrix(
+        y_tr[idx],
+        nrow = nrow(x_val)
+      )
+    )
+
+    spatial_cv_errors_10[i, j] =
+      mean((probs >= 0.10) != y_val)
+
+    spatial_cv_errors_50[i, j] =
+      mean((probs >= 0.50) != y_val)
+  }
+}
+###############################################################
+#             Find Optimal K Using Spatial CV
+###############################################################
+# Summarize spatial CV results
+spatial_knn_results = data.frame(
+  k = k_values,
+  Spatial_CV_error_10 = colMeans(spatial_cv_errors_10),
+  Spatial_CV_error_50 = colMeans(spatial_cv_errors_50)
+)
+
+# Find best K
+best_spatial_k_10 =
+  spatial_knn_results$k[
+    which.min(spatial_knn_results$Spatial_CV_error_10)
+  ]
+
+best_spatial_k_50 =
+  spatial_knn_results$k[
+    which.min(spatial_knn_results$Spatial_CV_error_50)
+  ]
+
+knitr::kable(
+  spatial_knn_results,
+  digits = 4
+)
+
+best_spatial_k_10
+best_spatial_k_50
+```
+```{r spatial-knn-cv, fig.height=4}
+###############################################################
+#                GRAPH SPATIAL CV ERRORS
+###############################################################
+ggplot(spatial_knn_results, aes(x = k, y = Spatial_CV_error_10)) +
+  geom_line() +
+  labs(
+    title = "Spatial Cross-Validation Error",
+    x = "K",
+    y = "CV Error"
+  )
+```
+
+
 # Results
+
+Spatial cross-validation selected K = 1, with a CV error of 0.0827 at the 0.10 threshold.
+
+
 
 # Discussion
 
