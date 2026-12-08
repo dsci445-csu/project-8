@@ -1,0 +1,64 @@
+---
+title: "Can Satellites Detect High-Intensity Wildfires?"
+subtitle: "Using NASA FIRMS VIIRS Satellite Observations"
+author: "Callahan Riddick, River Vincent, Caden Smith, Abdullah Alshahrani"
+institute: "Colorado State University"
+date: "December 2026"
+
+output:
+  beamer_presentation:
+    theme: "Singapore"
+    colortheme: "beaver"
+    fonttheme: "structurebold"
+    slide_level: 2
+---
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = FALSE,
+  message = FALSE,
+  warning = FALSE
+)
+library(readr)
+library(dplyr)
+library(ggplot2)
+library(maps)
+```
+
+
+## Research Question
+
+Can satellite observations distinguish high-intensity wildfire activity?
+
+- Use NASA FIRMS VIIRS satellite observations
+- Focus on wildfire detections in California
+- Examine whether temporal and spatial information can identify high-intensity fires
+
+## Why This Matters
+
+- Wildfires can be difficult to monitor across large geographic areas
+- Satellite observations provide broad and consistent coverage
+- Identifying high-intensity fires can help characterize wildfire activity
+
+
+## NASA FIRMS VIIRS
+
+- California
+- 2019–2024
+- VIIRS 375 m spatial resolution
+- Raw detections: 590,661
+- Cleaned detections: 509,435
+
+## K-Nearest-Neighbors Model
+
+```{r, out.width="95%", fig.align="center"}
+knitr::include_graphics("knn_cv_error.png")
+```
+
+## K-Nearest Neighbors Results
+
+- Compared classification thresholds of 0.10 and 0.50 (50% Majority Vote vs. 10% Vote)
+- Cross-validation error generally increased as K increased
+- Optimal number of neighbors: K = 1
+  - Closer observations provide most useful insight?
+- The 0.10 threshold prioritizes detecting high-intensity fires
+- The 0.50 threshold minimizes overall classification error

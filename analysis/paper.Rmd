@@ -86,9 +86,11 @@ ggplot() +
   labs(title = "High-intensity detections (FRP >= 34 MW)")
 ```
 
+
+
 # Methods
 
-```{r}
+````{r features}
 library(sf)
 
 feat_file <- "data/processed/firms_features.csv.gz"
@@ -156,9 +158,11 @@ if (!file.exists(feat_file)) {
     mfrp_5 = mfrp_out[, 1], mfrp_10 = mfrp_out[, 2], mfrp_25 = mfrp_out[, 3],
     dist_km = dist_km), feat_file)
 }
-```
+````
 
-```{r}
+
+
+````{r}
 feats <- read_csv("data/processed/firms_features.csv.gz", show_col_types = FALSE)
 sp <- bind_cols(clean, feats)
 
@@ -172,17 +176,18 @@ set.seed(445)
 train_id <- sample(nrow(sp), 0.8 * nrow(sp))
 train <- sp[train_id, ]
 test  <- sp[-train_id, ]
-```
+````
 
-```{r, echo=TRUE}
+````{r, echo=TRUE}
 m_base <- glm(high_frp ~ factor(month) + night, data = train, family = binomial)
 
 m_spat <- glm(high_frp ~ factor(month) + night + n_5 + n_10 + n_25 +
                 mfrp_5 + mfrp_10 + mfrp_25 + dist_km,
               data = train, family = binomial)
-```
+````
 
-```{r}
+
+````{r}
 
 err <- function(m, d) mean((predict(m, d, type = "response") >= 0.10) != d$high_frp)
 
@@ -190,9 +195,9 @@ knitr::kable(data.frame(
   Model          = c("Baseline", "Spatial"),
   Training_error = c(err(m_base, train), err(m_spat, train)),
   Test_error     = c(err(m_base, test),  err(m_spat, test))), digits = 3)
-```
+````
 
-```{r baseline-plot, fig.height=3.5}
+````{r baseline-plot, fig.height=3.5}
 newdat <- expand.grid(month = 1:12, night = c(FALSE, TRUE))
 newdat$p <- predict(m_base, newdat, type = "response")
 
@@ -200,9 +205,9 @@ ggplot(newdat, aes(month, p, color = night)) +
   geom_line() +
   labs(x = "Month", y = "Predicted of high-intensity",
        title = "Baseline model")
-```
+````
 
-```{r spatial-plot, fig.height=3.5}
+````{r spatial-plot, fig.height=3.5}
 m <- mean(sp$mfrp_10)
 s <- sd(sp$mfrp_10)
 
@@ -224,19 +229,265 @@ ggplot(newdat, aes(z, p)) +
   labs(x = "Neighbor mean within 10 km (standard deviations from average)",
        y = "Predicted high-intensity",
        title = "Spatial model")
-```
+````
+
+````{r}
+#####################################################################
+##               K-NEAREST NEIGHBORS MODEL AND ANALYSIS
+#######################################################################
+
+#Use this code to select the different variables I want to use for our knn model
+
+knn_vars <- c("month", "night", "n_5", "n_10", "n_25","mfrp_5", "mfrp_10", "mfrp_25","dist_km")
+
+x_train <- as.matrix(train[, knn_vars]) #Create a training set of data
+x_test <- as.matrix(test[, knn_vars]) #Create a testing set of data
+
+y_train <- as.numeric(train$high_frp)
+y_test <- as.numeric(test$high_frp)
+
+# Standardize predictors
+x_train_scaled <- scale(x_train)
+
+x_test_scaled <- scale(
+  x_test,
+  center = attr(x_train_scaled, "scaled:center"),
+  scale = attr(x_train_scaled, "scaled:scale")
+)
 
 
 
-```{r test-roc, fig.height=4}
+#----------------------------------------------------------------
+#                   FIT THE KNN MODEL WITH K = 25
+#----------------------------------------------------------------
+k <- 25
+
+knn_fit <- nn2(data = x_train_scaled,query = x_test_scaled,k = k)
+p_knn <- rowMeans(matrix(y_train[knn_fit$nn.idx],nrow = nrow(x_test_scaled)))
+pred_knn <- p_knn >= 0.10 # Classify using the same 0.10 cutoff
+
+
+knn_error <- mean(pred_knn != test$high_frp) # Test classification error
+
+knn_error #THIS IS THE TEST CLASSIFICATION ERROR
+
+
+#--------------------------------------------------------------
+#             Find Optimal Solution for K using 5-fold CV
+#--------------------------------------------------------------
+set.seed(445)
+k_values <- c(1:20, 25, 35, 50, 75, 100, 150)
+folds <- sample(rep(1:5, length.out = nrow(x_train)))
+cv_errors_10 <- matrix(NA_real_, nrow = 5, ncol = length(k_values))
+cv_errors_50 <- matrix(NA_real_, nrow = 5, ncol = length(k_values))
+
+for (i in 1:5) {
+  x_tr <- x_train[folds != i, , drop = FALSE]
+  x_val <- x_train[folds == i, , drop = FALSE]
+  y_tr <- y_train[folds != i]
+  y_val <- y_train[folds == i]
+  x_tr_scaled <- scale(x_tr)
+  x_val_scaled <- scale(x_val,center = attr(x_tr_scaled, "scaled:center"),scale = attr(x_tr_scaled, "scaled:scale"))
+  nn <- nn2(data = x_tr_scaled,query = x_val_scaled,k = max(k_values))
+  
+  for (j in seq_along(k_values)) {
+    k <- k_values[j]
+    idx <- nn$nn.idx[, 1:k, drop = FALSE]
+    probs <- rowMeans(matrix(y_tr[idx], nrow = nrow(x_val)))
+    cv_errors_10[i, j] <- mean((probs >= 0.10) != y_val)
+    cv_errors_50[i, j] <- mean((probs >= 0.50) != y_val)
+  }
+}
+
+knn_results <- data.frame(k = k_values,CV_error_10 = colMeans(cv_errors_10),
+CV_error_50 = colMeans(cv_errors_50))
+
+best_k_10 <- knn_results$k[which.min(knn_results$CV_error_10)]
+best_k_50 <- knn_results$k[which.min(knn_results$CV_error_50)]
+
+knitr::kable(knn_results, digits = 4)
+
+best_k_10
+best_k_50
+#-------------------------------------------------------------------
+#                     GRAPH ERRORS WITH 0.1 Threshold and 0.5 Threshold
+#--------------------------------------------------------------------
+ggplot(knn_results, aes(x = k)) +geom_line(aes(y = CV_error_10, color = "0.10 Threshold")) +geom_point(aes(y = CV_error_10, color = "0.10 Threshold")) +geom_line(aes(y = CV_error_50, color = "0.50 Threshold")) +geom_point(aes(y = CV_error_50, color = "0.50 Threshold")) +scale_color_manual(values = c("0.10 Threshold" = "firebrick","0.50 Threshold" = "steelblue")) +
+  scale_y_continuous(labels = scales::label_percent()) +
+  labs(title = "KNN Cross-Validation Error",x = "Number of Nearest Neighbors (K)",y = "Cross-Validation Error",color = "Classification Threshold") +theme_minimal() +theme(legend.position = "bottom")
+
+
+#For both classification thresholds (0.1 and 0.5), k=1 performs the best. I think this has to do with the fact that high-intensity wildfire detections have highly localized spacial features, meaning that the most similar observations provided the most beneficial information, compared to a larger collection of similar observations. 
+
+#When I was making the model, I originally did a "majority vote" (aka 0.5 because this is what's standard for knn) threshold but it raised some concerns for me. For wildfire detection, missing a critical observation can have some serious consequences. Missing a high-intensity fire is far more catastrophic than having some false positives in the model, so I changed the threshold to 0.1. In this case, that means we would need 1 out of 10 neighbors to be classified as high-intensity for the model to flag that observation as high-intensity. 
+
+#You can see on the KNN Cross-Validation Error graph there is a sharp drop between 10 and 11. This is because you essentially have to go from 1 observation out of 10 being high intensity to 2 out of 11. You essentially need another high-intensity observation for it to be classified as high-intensity at k=11. 
+
+#Overall, it seems like the "majority vote" (0.5 threshold) has less error, but it depends on how sensitive we want to be towards missing some observations. 
+
+#-------------------------------------------------------------
+#              Fit knn Model with the Optimal K
+#-------------------------------------------------------------
+knn_final <- nn2(data = x_train_scaled,query = x_test_scaled, k = best_k_10)
+p_knn <- rowMeans(matrix(y_train[knn_final$nn.idx],nrow = nrow(x_test_scaled)))
+knn_test_error <- mean((p_knn >= 0.10) != y_test)
+knn_test_error
+
+
+
+
+````
+
+
+
+````{r test-roc, fig.height=4}
 r_base <- roc(test$high_frp, predict(m_base, test, type = "response"), quiet = TRUE)
 r_spat <- roc(test$high_frp, predict(m_spat, test, type = "response"), quiet = TRUE)
 
 ggroc(list(Baseline = r_base, Spatial = r_spat)) +
   labs(title = "Test-set: baseline vs spatial model")
-```
+````
+
+````{r}
+#####################################################################
+##                SPATIAL-BLOCK 5-FOLD CROSS-VALIDATION
+#######################################################################
+
+# Create 2.5 km spatial grid cells within the training data
+cell_size = 2.5
+
+train_sp = train |>
+  mutate(
+    ix = floor((x_km - min(x_km)) / cell_size),
+    iy = floor((y_km - min(y_km)) / cell_size),
+    spatial_cell = paste(ix, iy, sep = "_")
+  )
+
+# Assign entire spatial cells to one of 5 folds
+set.seed(445)
+
+cells = unique(train_sp$spatial_cell)
+
+cell_folds = data.frame(
+  spatial_cell = cells,
+  fold = sample(rep(1:5, length.out = length(cells)))
+)
+
+# Add fold assignments to training data
+train_sp = train_sp |>
+  left_join(cell_folds, by = "spatial_cell")
+###############################################################
+#             Run Spatial 5-Fold CV
+###############################################################
+# Store CV errors
+spatial_cv_errors_10 = matrix(
+  NA_real_,
+  nrow = 5,
+  ncol = length(k_values)
+)
+
+spatial_cv_errors_50 = matrix(
+  NA_real_,
+  nrow = 5,
+  ncol = length(k_values)
+)
+
+# Run spatial-block 5-fold CV
+for (i in 1:5) {
+
+  train_fold = train_sp |> filter(fold != i)
+  val_fold = train_sp |> filter(fold == i)
+
+  x_tr = as.matrix(train_fold[, knn_vars])
+  x_val = as.matrix(val_fold[, knn_vars])
+
+  y_tr = as.numeric(train_fold$high_frp)
+  y_val = as.numeric(val_fold$high_frp)
+
+  # Standardize using training-fold values
+  x_tr_scaled = scale(x_tr)
+  x_val_scaled = scale(
+    x_val,
+    center = attr(x_tr_scaled, "scaled:center"),
+    scale = attr(x_tr_scaled, "scaled:scale")
+  )
+
+  # Find nearest neighbors
+  nn = nn2(
+    data = x_tr_scaled,
+    query = x_val_scaled,
+    k = max(k_values)
+  )
+
+  # Evaluate each K
+  for (j in seq_along(k_values)) {
+
+    k = k_values[j]
+    idx = nn$nn.idx[, 1:k, drop = FALSE]
+
+    probs = rowMeans(
+      matrix(
+        y_tr[idx],
+        nrow = nrow(x_val)
+      )
+    )
+
+    spatial_cv_errors_10[i, j] =
+      mean((probs >= 0.10) != y_val)
+
+    spatial_cv_errors_50[i, j] =
+      mean((probs >= 0.50) != y_val)
+  }
+}
+###############################################################
+#             Find Optimal K Using Spatial CV
+###############################################################
+# Summarize spatial CV results
+spatial_knn_results = data.frame(
+  k = k_values,
+  Spatial_CV_error_10 = colMeans(spatial_cv_errors_10),
+  Spatial_CV_error_50 = colMeans(spatial_cv_errors_50)
+)
+
+# Find best K
+best_spatial_k_10 =
+  spatial_knn_results$k[
+    which.min(spatial_knn_results$Spatial_CV_error_10)
+  ]
+
+best_spatial_k_50 =
+  spatial_knn_results$k[
+    which.min(spatial_knn_results$Spatial_CV_error_50)
+  ]
+
+knitr::kable(
+  spatial_knn_results,
+  digits = 4
+)
+
+best_spatial_k_10
+best_spatial_k_50
+````
+
+````{r spatial-knn-cv, fig.height=4}
+###############################################################
+#                GRAPH SPATIAL CV ERRORS
+###############################################################
+ggplot(spatial_knn_results, aes(x = k, y = Spatial_CV_error_10)) +
+  geom_line() +
+  labs(
+    title = "Spatial Cross-Validation Error",
+    x = "K",
+    y = "CV Error"
+  )
+````
+
 
 # Results
+
+Spatial cross-validation selected K = 1, with a CV error of 0.0827 at the 0.10 threshold.
+
+
 
 # Discussion
 
