@@ -25,6 +25,12 @@ library(maps)
 ```
 
 
+## Motivation
+- California wildfires can cause significant damage in communities, infrastructure, and ecosystems
+- Wildfires can be difficult to monitor across large geographic areas
+- If successful, using satellite data can reduce response time, optimize logistics, and save lives
+
+
 ## Research Question
 
 Can satellite observations distinguish high-intensity wildfire activity?
@@ -32,12 +38,6 @@ Can satellite observations distinguish high-intensity wildfire activity?
 - Use NASA FIRMS VIIRS satellite observations
 - Focus on wildfire detections in California
 - Examine whether temporal and spatial information can identify high-intensity fires
-
-## Why This Matters
-
-- Wildfires can be difficult to monitor across large geographic areas
-- Satellite observations provide broad and consistent coverage
-- Identifying high-intensity fires can help characterize wildfire activity
 
 
 ## NASA FIRMS VIIRS
@@ -48,17 +48,37 @@ Can satellite observations distinguish high-intensity wildfire activity?
 - Raw detections: 590,661
 - Cleaned detections: 509,435
 
+## Our Variables and Models
+PUT HOW WE CHOSE VARIABLES AND WHAT THEY MEAN HERE
+
+##EXPLATORY DATA ANALYSIS
+I think Cal had stuff for this (initial graphs)
+
+## Logistic Regression Models
+Cal's models
+
+
+## K-Nearest Neighbors Results
+- Compared classification thresholds of 0.10 and 0.50 
+  - 50% Majority Vote vs. 10% Vote
+- 5-Fold Cross-validation error generally increased as K increased
+  - Closer observations provide most useful insight? Potential Overfitting?
+- The 0.10 threshold prioritizes detecting high-intensity fires
+  - Lower accuracy, but prioritizes not missing any observations
+- The 0.50 threshold minimizes overall classification error
+  - Higher accuracy, but might miss some critical observations
+  
 ## K-Nearest-Neighbors Model
 
 ```{r, out.width="95%", fig.align="center"}
 knitr::include_graphics("knn_cv_error.png")
 ```
 
-## K-Nearest Neighbors Results
+## Slide comparing logistic regression and KNN
+-maybe an accuracy graph for regression vs knn
 
-- Compared classification thresholds of 0.10 and 0.50 (50% Majority Vote vs. 10% Vote)
-- Cross-validation error generally increased as K increased
-- Optimal number of neighbors: K = 1
-  - Closer observations provide most useful insight?
-- The 0.10 threshold prioritizes detecting high-intensity fires
-- The 0.50 threshold minimizes overall classification error
+## Limitations
+-put some model limitations here 
+
+## Key Takeaways
+-Put final assessment here
