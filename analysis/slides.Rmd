@@ -48,5 +48,17 @@ Can satellite observations distinguish high-intensity wildfire activity?
 - Raw detections: 590,661
 - Cleaned detections: 509,435
 
+## K-Nearest-Neighbors Model
 
+```{r, out.width="95%", fig.align="center"}
+knitr::include_graphics("knn_cv_error.png")
+```
 
+## K-Nearest Neighbors Results
+
+- Compared classification thresholds of 0.10 and 0.50 (50% Majority Vote vs. 10% Vote)
+- Cross-validation error generally increased as K increased
+- Optimal number of neighbors: K = 1
+  - Closer observations provide most useful insight?
+- The 0.10 threshold prioritizes detecting high-intensity fires
+- The 0.50 threshold minimizes overall classification error
