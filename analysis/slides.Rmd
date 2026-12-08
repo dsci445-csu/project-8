@@ -29,15 +29,22 @@ library(maps)
 - California wildfires can cause significant damage in communities, infrastructure, and ecosystems
 - Wildfires can be difficult to monitor across large geographic areas
 - If successful, using satellite data can reduce response time, optimize logistics, and save lives
+```{r, out.width="60%", fig.align="center"}
+knitr::include_graphics("smokey_crying.png")
+```
 
 
 ## Research Question
 
-Can satellite observations distinguish high-intensity wildfire activity?
+**Can satellite observations distinguish high-intensity wildfire activity?**
 
 - Use NASA FIRMS VIIRS satellite observations
-- Focus on wildfire detections in California
-- Examine whether temporal and spatial information can identify high-intensity fires
+- Focus on vegetation fire detections in California, 2019–2024
+- Use temporal and spatial information to predict high-intensity fire detections
+```{r, out.width="60%", fig.align="center"}
+knitr::include_graphics("detection_density.png")
+```
+
 
 
 ## NASA FIRMS VIIRS
@@ -47,6 +54,9 @@ Can satellite observations distinguish high-intensity wildfire activity?
 - VIIRS 375 m spatial resolution
 - Raw detections: 590,661
 - Cleaned detections: 509,435
+```{r, out.width="70%", fig.align="center"}
+knitr::include_graphics("NASA_Firms.png")
+```
 
 ## Our Variables and Models
 PUT HOW WE CHOSE VARIABLES AND WHAT THEY MEAN HERE
@@ -78,7 +88,15 @@ knitr::include_graphics("knn_cv_error.png")
 -maybe an accuracy graph for regression vs knn
 
 ## Limitations
--put some model limitations here 
+**Forest Fires Happen All Over**
+\begin{itemize}
+\item Our model only covers California
+\item Wildfire behavior varies across regions
+\item Results may not generalize to other areas
+\end{itemize}
+```{r, out.width="48%", fig.align="center"}
+knitr::include_graphics("World on fire.png")
+```
 
 ## Key Takeaways
 -Put final assessment here
