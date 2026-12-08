@@ -178,13 +178,12 @@ train <- sp[train_id, ]
 test  <- sp[-train_id, ]
 ````
 
-````{r, echo=TRUE}
+```{r, echo=TRUE}
 m_base <- glm(high_frp ~ factor(month) + night, data = train, family = binomial)
 
-m_spat <- glm(high_frp ~ factor(month) + night + n_5 + n_10 + n_25 +
-                mfrp_5 + mfrp_10 + mfrp_25 + dist_km,
+m_spat <- glm(high_frp ~ factor(month) + night + n_5 + mfrp_5 + dist_km,
               data = train, family = binomial)
-````
+```
 
 
 ````{r}
@@ -207,29 +206,29 @@ ggplot(newdat, aes(month, p, color = night)) +
        title = "Baseline model")
 ````
 
-````{r spatial-plot, fig.height=3.5}
-m <- mean(sp$mfrp_10)
-s <- sd(sp$mfrp_10)
+```{r spatial-plot, fig.height=3.5}
+m <- mean(sp$mfrp_5)
+s <- sd(sp$mfrp_5)
+z <- seq(-2, 2, length.out = 100)
 
 newdat <- data.frame(
-  mfrp_10 = m + s * seq(-2, 2, length.out = 100),
+  mfrp_5 = m + s * z,
   month = 8, night = FALSE,
-  n_5 = mean(sp$n_5), n_10 = mean(sp$n_10), n_25 = mean(sp$n_25),
-  mfrp_5 = mean(sp$mfrp_5), mfrp_25 = mean(sp$mfrp_25), dist_km = mean(sp$dist_km))
+  n_5 = mean(sp$n_5), dist_km = mean(sp$dist_km))
 
 pr <- predict(m_spat, newdat, type = "link", se.fit = TRUE)
 newdat$p  <- plogis(pr$fit)
 newdat$lo <- plogis(pr$fit - 1.96 * pr$se.fit)
 newdat$hi <- plogis(pr$fit + 1.96 * pr$se.fit)
-newdat$z  <- (newdat$mfrp_10 - m) / s
+newdat$z  <- z
 
 ggplot(newdat, aes(z, p)) +
   geom_ribbon(aes(ymin = lo, ymax = hi), alpha = 0.2) +
   geom_line() +
-  labs(x = "Neighbor mean within 10 km (standard deviations from average)",
+  labs(x = "Neighbor mean FRP within 5 km (standard deviations from average)",
        y = "Predicted high-intensity",
        title = "Spatial model")
-````
+```
 
 ````{r}
 #####################################################################
