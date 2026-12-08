@@ -61,8 +61,28 @@ knitr::include_graphics("NASA_Firms.png")
 ## Our Variables and Models
 PUT HOW WE CHOSE VARIABLES AND WHAT THEY MEAN HERE
 
-##EXPLATORY DATA ANALYSIS
-I think Cal had stuff for this (initial graphs)
+
+
+## EXPLATORY DATA ANALYSIS PT 1
+
+- FRP (fire radiative power) measures a fire's energy output in megawatts
+- Most detections are small: median 4.5 MW, but a few exceed 2,000 MW
+- We define "high-intensity" as the top 10% of FRP, which is 34 MW or more (dashed red line)
+- Result: 50,950 high-intensity detections out of 509,435
+
+```{r, out.width=c("52%"), fig.align="center", fig.show="hold"}
+knitr::include_graphics("Rplot_fire_rad.png")
+```
+
+## EXPLATORY DATA ANALYSIS PT 2
+
+- Each red dot is a detection of 34 MW or more, 2019-2024
+- High-intensity fires cluster in the northern Sierra and the northern coast ranges
+- Clear spatial clustering means nearby fires look alike, which is why we use neighbor features
+
+```{r, out.width=c("65%"), fig.align="center", fig.show="hold"}
+knitr::include_graphics("Rplot_cali_fire.png")
+```
 
 ## Logistic Regression Models
 Cal's models
