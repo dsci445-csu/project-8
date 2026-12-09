@@ -83,8 +83,18 @@ knitr::include_graphics("Rplot_cali_fire.png")
 ```
 
 ## Logistic Regression Models
-Cal's models
 
+Baseline logistic model
+
+- Predicts the chance a detection is high-intensity (34 MW or more) from month and day/night only
+
+Spatial logistic model
+
+- Same time variables plus neighbor features: the number of nearby detentions, their mean FRP within 5 km, and the distance to the nearest detection
+
+```{r, out.width=c("46%", "46%"), fig.align="center", fig.show="hold"}
+knitr::include_graphics(c("Rplot_base.png", "Rplot_spatial.png"))
+```
 
 ## CV For Logistic Regression 
 ```{r, out.width="95%", fig.align="center"}
