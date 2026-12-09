@@ -92,7 +92,7 @@ knitr::include_graphics("Logistic CV.png")
 ```
 
 ## K-Nearest Neighbors Model
-- Compared classification thresholds of 0.10 and 0.50 
+- Compared classification thresholds of 0.50 and 0.10 
   - 50% Majority Vote vs. 10% Vote
 - 5-Fold Cross-validation error generally increased as K increased
   - Originally selected K=1? Potential Overfitting?
@@ -107,7 +107,7 @@ knitr::include_graphics("Logistic CV.png")
 knitr::include_graphics("knn_cv_error.png")
 ```
 
-## Spacial Block 5-Fold CV for KNN
+## Spatial Block 5-Fold CV for KNN
 ```{r, out.width="95%", fig.align="center"}
 knitr::include_graphics("Spatial CV.png") ##INCORRECT IMAGE
 ```
@@ -138,6 +138,10 @@ knitr::include_graphics("Comparison.png")
 \end{itemize}
 
 ## Key Takeaways
-- Satellite observations, paired with machine learning models, can help distinguish high-intensity wildfires!
+\begin{center}
+
+\vspace{0.5cm}
+\huge \textbf{Satellite observations, paired with machine learning models, can help distinguish high-intensity wildfires!}
+\end{center}
 
 
