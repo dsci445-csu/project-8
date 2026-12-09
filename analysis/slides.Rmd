@@ -47,7 +47,7 @@ knitr::include_graphics("detection_density.png")
 
 
 
-## NASA FIRMS VIIRS
+## NASA FIRMS VIIRS (Data)
 
 - California
 - 2019–2024
@@ -58,8 +58,6 @@ knitr::include_graphics("detection_density.png")
 knitr::include_graphics("NASA_Firms.png")
 ```
 
-## Our Variables and Models
-PUT HOW WE CHOSE VARIABLES AND WHAT THEY MEAN HERE
 
 
 
@@ -88,24 +86,37 @@ knitr::include_graphics("Rplot_cali_fire.png")
 Cal's models
 
 
-## K-Nearest Neighbors Results
+## CV For Logistic Regression 
+
+## K-Nearest Neighbors Findings
 - Compared classification thresholds of 0.10 and 0.50 
   - 50% Majority Vote vs. 10% Vote
 - 5-Fold Cross-validation error generally increased as K increased
-  - Closer observations provide most useful insight? Potential Overfitting?
+  - Originally selected K=1? Potential Overfitting?
 - The 0.10 threshold prioritizes detecting high-intensity fires
   - Lower accuracy, but prioritizes not missing any observations
 - The 0.50 threshold minimizes overall classification error
   - Higher accuracy, but might miss some critical observations
   
-## K-Nearest-Neighbors Model
+## K-Nearest-Neighbors Errors
 
 ```{r, out.width="95%", fig.align="center"}
 knitr::include_graphics("knn_cv_error.png")
 ```
 
-## Slide comparing logistic regression and KNN
--maybe an accuracy graph for regression vs knn
+## Spacial Block 5-Fold CV for KNN
+```{r, out.width="95%", fig.align="center"}
+knitr::include_graphics("knn_cv_error.png") ##INCORRECT IMAGE
+```
+
+
+## Model Comparisons
+- Recall: Of the actual high-intensity observations, what percent were correctly identified?
+- Precision: Of the high-intensity flagged observations, what percent were actually high intensity?
+
+```{r, out.width="95%", fig.align="center"}
+knitr::include_graphics("Comparison.png")
+```
 
 ## Limitations
 **Forest Fires Happen All Over**
