@@ -54,10 +54,11 @@ knitr::include_graphics("detection_density.png")
 - VIIRS 375 m spatial resolution
 - Raw detections: 590,661
 - Cleaned detections: 509,435
-```{r, out.width="70%", fig.align="center"}
+- Each row is one fire detection (a 375 m pixel)
+- Kept vegetation fires only; removed low-confidence detections
+```{r, out.width="55%", fig.align="center"}
 knitr::include_graphics("NASA_Firms.png")
 ```
-
 ## Our Variables and Models
 PUT HOW WE CHOSE VARIABLES AND WHAT THEY MEAN HERE
 
