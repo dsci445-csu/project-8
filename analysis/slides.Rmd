@@ -87,8 +87,11 @@ Cal's models
 
 
 ## CV For Logistic Regression 
+```{r, out.width="95%", fig.align="center"}
+knitr::include_graphics("Logistic CV.png")
+```
 
-## K-Nearest Neighbors Findings
+## K-Nearest Neighbors Model
 - Compared classification thresholds of 0.10 and 0.50 
   - 50% Majority Vote vs. 10% Vote
 - 5-Fold Cross-validation error generally increased as K increased
@@ -130,6 +133,6 @@ knitr::include_graphics("World on fire.png")
 ```
 
 ## Key Takeaways
--Put final assessment here
+- Satellite observations, paired with machine learning models, can help distinguish high-intensity wildfires!
 
 
