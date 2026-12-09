@@ -109,7 +109,7 @@ knitr::include_graphics("knn_cv_error.png")
 
 ## Spacial Block 5-Fold CV for KNN
 ```{r, out.width="95%", fig.align="center"}
-knitr::include_graphics("knn_cv_error.png") ##INCORRECT IMAGE
+knitr::include_graphics("Spatial CV.png") ##INCORRECT IMAGE
 ```
 
 
@@ -122,15 +122,20 @@ knitr::include_graphics("Comparison.png")
 ```
 
 ## Limitations
-**Forest Fires Happen All Over**
+**Forest Fires Happen All Over the World**
 \begin{itemize}
 \item Our model only covers California
 \item Wildfire behavior varies across regions
 \item Results may not generalize to other areas
 \end{itemize}
-```{r, out.width="48%", fig.align="center"}
-knitr::include_graphics("World on fire.png")
-```
+
+**Data Splitting Issues**
+\begin{itemize}
+\item Wildfire detections tend to cluster geographically
+\item Random splitting may place detections from the same fire in both training and testing sets
+\item This may artificially inflate model performance
+\item Spatial block cross-validation helps address this issue
+\end{itemize}
 
 ## Key Takeaways
 - Satellite observations, paired with machine learning models, can help distinguish high-intensity wildfires!
