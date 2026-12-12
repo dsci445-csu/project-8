@@ -4,10 +4,15 @@ author: "Callahan Riddick, Caden Smith, River Vincent, Abdullah Alsha"
 date: "`r Sys.Date()`"
 output: pdf_document
 editor_options: 
-  chunk_output_type: console
+  chunk_output_type: inline
 ---
 
 ```{r setup, include=FALSE}
+
+#####################################################################
+##               Setup + Libraries
+#####################################################################
+
 knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE)
 knitr::opts_knit$set(root.dir = normalizePath(".."))
 library(readr)
@@ -23,17 +28,25 @@ library(grid)
 
 # Introduction
 
-Motivation and research question go here.
+Our motivation for this topic comes from the fact that in recent years wild fires have been more prevalent then ever and California is a great example of that. Not only are wild fires a huge threat to communities, infrastructure, and lives but catching them early on makes a huge difference in whether they become a serious threat or are a simple fix. So we concluded the best way to handle a wildfire was to be able to identify them across a large area which leads us to our research question: Can satellite observations distinguish high-intensity wildfire activity?
 
 # Data
 
 Describe the NASA FIRMS VIIRS 375 m data, California, 2019-2024, and the cleaning filters.
 
 ```{r}
+
+#####################################################################
+##               Data Cleaning and Cutting
+#####################################################################
+
 clean   <- read_csv("data/processed/firms_ca_clean.csv.gz", show_col_types = FALSE)
 frp_cut <- 34
 ca_map  <- map_data("state", "california")
 ```
+
+In this section we pull our cleaned data and cut it to fit California because while we had data covering more areas it would take far longer and be far more challenging to work on all that data so we simplified to only California as it not only has a surplus of data but the data is spread around and varies highly in level of intensity which makes it a prime example to focus on so we catch no only the generalized cases but the hard cases as well. 
+
 
 ## Exploratory analysis
 
@@ -46,6 +59,8 @@ ggplot(clean, aes(frp)) +
        title = "Fire radiative power is heavily right-skewed")
 ```
 
+This graph gives a visual representation on how we define "high intensity" fires. By definition we are looking for fires in the top 10% in terms of Megawats so in this case we are looking to identify the cases that land to the right of the red line.
+
 ```{r, fig.height=3.5}
 clean |>
   group_by(month) |>
@@ -57,7 +72,10 @@ clean |>
        title = "High-intensity share by month")
 ```
 
-```{r, fig.height=3, fig.width=4}
+Given we are using a number of time features it only made sense to look into them and see if there were any patterns or trends that stuck out. Unsuprisingly the high intensity fires tend to occur during the summer months.
+
+
+```{r, fig.height=3, fig.width=4, include=FALSE}
 clean |>
   group_by(daynight) |>
   summarise(share_high = mean(high_frp)) |>
@@ -66,7 +84,7 @@ clean |>
   labs(x = "Day (D) / Night (N)", y = "Share high-intensity")
 ```
 
-```{r}
+```{r,include=FALSE}
 clean |>
   group_by(year) |>
   summarise(detections = n(), share_high = round(mean(high_frp), 3)) |>
@@ -81,6 +99,9 @@ ggplot() +
   coord_quickmap() +
   labs(title = "Detection density, California 2019-2024")
 ```
+This map shows where exactly the most detection's occur in California across the years which gives us a pretty good understanding that fire activity tends to occur in the North/Northwest section of the state.
+
+
 
 ```{r, fig.height=6}
 ggplot() +
@@ -90,8 +111,12 @@ ggplot() +
   coord_quickmap() +
   labs(title = "High-intensity detections (FRP >= 34 MW)")
 ```
+While similar to the other graph this one shows only the high intensity fires which is where our focus lies. It also acts as evidence to support our previous observation on fire patterns being more prevalent in the north of the state.
+
 
 # Methods
+
+For our Methods we decided to focus on three which were a baseline logistic model so we had something to compare to, a logistic model with added spatial featuring, and a KNN model.
 
 ```{r features}
 library(sf)
@@ -195,6 +220,8 @@ knitr::kable(data.frame(
   Test_error     = c(err(m_base, test),  err(m_spat, test))), digits = 3)
 ```
 
+Here we can see that while similar the spatial model is still scoring better than the baseline model.
+
 ```{r baseline-plot, fig.height=3.5}
 newdat <- expand.grid(month = 1:12, night = c(FALSE, TRUE))
 newdat[["p"]] <- predict(m_base, newdat, type = "response")
@@ -204,6 +231,8 @@ ggplot(newdat, aes(month, p, color = night)) +
   labs(x = "Month", y = "Predicted P(high-intensity)",
        title = "Baseline model")
 ```
+
+This graph shows the baseline model's predicted chance that a detection is high intensity for each month, split by day and night. The model only knows the time of year and time of day, so this is essentially the seasonal pattern. The chance of a high-intensity detection peaks during the summer months at around 30% for daytime detections, three times the overall rate of 10%. Night detections are much lower all year. This makes sense because fires burn hottest in the afternoon
 
 ```{r spatial-plot, fig.height=3.5}
 m <- mean(sp[["mfrp_5"]])
@@ -228,6 +257,8 @@ ggplot(newdat, aes(z, p)) +
        y = "Predicted P(high-intensity)",
        title = "Spatial model")
 ```
+
+This graph shows how the spatial model's predicted probability changes as the neighboring fires get more intense, with everything else held at a typical value. The x-axis is the average FRP of nearby detections within 5 km, measured in standard deviations from the average. The line goes up, so a detection surrounded by intense detections is much more likely to be high-intensity itself. This supports what we saw on the map, where high-intensity fires cluster together. The shaded band is the 95% confidence interval, but with so many detections it is too narrow to see.
 
 ```{r logistic-cv}
 set.seed(445)
@@ -270,6 +301,8 @@ cv_results <- rbind(
 knitr::kable(cv_results, digits = 3, row.names = FALSE)
 ```
 
+To check that our results were not the product of one lucky split, we ran 5-fold cross-validation on both logistic models in two ways. In random 5-fold CV, each detection is randomly assigned to one of five folds. In spatial block 5 fold CV, the map is cut into 25 km squares and whole squares are assigned to folds, so the model is always tested on areas it did not see during training. We included the second method because detections from the same fire sit right next to each other, and random folds can put near-copies of a detection in both the training and testing sets.
+
 ```{r cv-plot, fig.height=4.5}
 cv_long <- cv_results |>
   pivot_longer(c(Error, Precision, Recall, AUC),
@@ -283,7 +316,9 @@ ggplot(cv_long, aes(Validation, Value, fill = Model)) +
   theme(axis.text.x = element_text(angle = 20, hjust = 1))
 ```
 
+
 ```{r}
+
 #####################################################################
 ##               K-NEAREST NEIGHBORS MODEL AND ANALYSIS
 #######################################################################
@@ -304,7 +339,10 @@ x_test_scaled <- scale(
   center = attr(x_train_scaled, "scaled:center"),
   scale = attr(x_train_scaled, "scaled:scale")
 )
+```
 
+
+```{r}
 #----------------------------------------------------------------
 #                   FIT THE KNN MODEL WITH K = 20
 #----------------------------------------------------------------
@@ -355,9 +393,16 @@ knitr::kable(knn_results, digits = 4)
 
 best_k_10
 best_k_50
+
+```
+
+
+
+```{r}
 #-------------------------------------------------------------------
 #                     GRAPH ERRORS WITH 0.1 Threshold and 0.5 Threshold
 #--------------------------------------------------------------------
+
 ggplot(knn_results, aes(x = k)) +
   geom_line(aes(y = CV_error_10, color = "0.10 Threshold")) +
   geom_point(aes(y = CV_error_10, color = "0.10 Threshold")) +
@@ -368,14 +413,18 @@ ggplot(knn_results, aes(x = k)) +
   labs(title = "KNN Cross-Validation Error", x = "Number of Nearest Neighbors (K)",
        y = "Cross-Validation Error", color = "Classification Threshold") +
   theme_minimal() + theme(legend.position = "bottom")
+```
 
-# For both classification thresholds (0.1 and 0.5), k=1 performs the best. I think this has to do with the fact that high-intensity wildfire detections have highly localized spacial features, meaning that the most similar observations provided the most beneficial information, compared to a larger collection of similar observations.
+For both classification thresholds (0.1 and 0.5), k=1 performs the best. I think this has to do with the fact that high-intensity wildfire detections have highly localized spacial features, meaning that the most similar observations provided the most beneficial information, compared to a larger collection of similar observations.
 
-# When I was making the model, I originally did a "majority vote" (aka 0.5 because this is what's standard for knn) threshold but it raised some concerns for me. For wildfire detection, missing a critical observation can have some serious consequences. Missing a high-intensity fire is far more catastrophic than having some false positives in the model, so I changed the threshold to 0.1. In this case, that means we would need 1 out of 10 neighbors to be classified as high-intensity for the model to flag that observation as high-intensity.
+When I was making the model, I originally did a "majority vote" (aka 0.5 because this is what's standard for knn) threshold but it raised some concerns for me. For wildfire detection, missing a critical observation can have some serious consequences. Missing a high-intensity fire is far more catastrophic than having some false positives in the model, so I changed the threshold to 0.1. In this case, that means we would need 1 out of 10 neighbors to be classified as high-intensity for the model to flag that observation as high-intensity.
 
-# You can see on the KNN Cross-Validation Error graph there is a sharp drop between 10 and 11. This is because you essentially have to go from 1 observation out of 10 being high intensity to 2 out of 11. You essentially need another high-intensity observation for it to be classified as high-intensity at k=11.
+You can see on the KNN Cross-Validation Error graph there is a sharp drop between 10 and 11. This is because you essentially have to go from 1 observation out of 10 being high intensity to 2 out of 11. You essentially need another high-intensity observation for it to be classified as high-intensity at k=11.
 
-# Overall, it seems like the "majority vote" (0.5 threshold) has less error, but it depends on how sensitive we want to be towards missing some observations.
+Overall, it seems like the "majority vote" (0.5 threshold) has less error, but it depends on how sensitive we want to be towards missing some observations.
+
+
+```{r}
 
 #-------------------------------------------------------------
 #              Fit knn Model with K = 20
