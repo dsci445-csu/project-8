@@ -545,8 +545,6 @@ ggplot(spatial_knn_results, aes(x = k, y = Spatial_CV_error_10)) +
 
 # Results
 
-Results text goes here.
-
 ```{r}
 #################################################
 #         MODEL COMPARISONS
@@ -580,6 +578,14 @@ ggsave("model_comparison_k5.png", plot = table_plot, width = 8, height = 2.5, dp
 ```
 
 # Discussion
+
+Our results show that satellite data can help us find high-intensity wildfires. The spatial logistic model was better than the baseline model, so information about nearby fires is useful.
+
+We used a cutoff of 0.10. This gives more false alarms than a 0.50 cutoff, but it misses fewer dangerous fires. We think missing a fire is worse than a false alarm. KNN with K = 20 found the most high-intensity fires (recall of about 93%), but only about one in three of its alarms was correct (precision of about 32%).
+
+The way we test a model matters. KNN looked much better with random splitting than with spatial-block splitting, because random splitting can put detections from the same fire in both the training and test data. The logistic models gave almost the same results with both methods, so they are safer for new areas.
+
+In conclusion, satellite observations combined with machine learning can help us tell which wildfires are high-intensity.
 
 # References
 
